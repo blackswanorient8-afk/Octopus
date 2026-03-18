@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>OCTIPUS</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Octopus AI | Smart Invertebrate Simulator</title>
+    <style>
+        :root {
+            --bg-deep: #061325;
+            --ui-bg: rgba(6, 19, 37, 0.9);
+            --accent: #64ffda;
+            --text: #e6f1ff;
+            --danger: #ff4d4d;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-deep);
+            background: radial-gradient(circle at center, #0d2b4a 0%, #061325 100%);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text);
+            user-select: none;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        #ui-container.hidden {
+            transform: translateX(-300px);
+            opacity: 0 !important;
+        }
+
+        .panel {
+            background: var(--ui-bg);
+            padding: 18px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 12px;
+            backdrop-filter: blur(10px);
+            pointer-events: auto;
+            min-width: 240px;
+            position: relative;
+        }
+
+        #toggle-ui {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: var(--ui-bg);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            display: none;
+        }
+
+        h1 { font-size: 1.1rem; margin: 0 0 8px 0; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; }
+        p { font-size: 0.85rem; margin: 6px 0; line-height: 1.4; opacity: 0.9; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: rgba(100, 255, 218, 0.1);
+            color: var(--accent);
+            font-weight: bold;
+            font-size: 0.75rem;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .status-scared { background: rgba(255, 77, 77, 0.2); color: var(--danger); }
+        .status-camo { background: rgba(255, 255, 255, 0.1); color: #aaa; }
+        .status-hunting { background: rgba(255, 165, 0, 0.2); color: #ffa500; }
+
+        #stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            text-align: right;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .interaction-hint {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.5);
+            padding: 10px 25px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            animation: pulse 2.5s infinite ease-in-out;
+            transition: opacity 1s ease;
+        }
+
+        #overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-deep);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        #start-btn {
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #start-btn:hover {
+            background: var(--accent);
+            color: var(--bg-deep);
+            box-shadow: 0 0 20px var(--accent);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: translateX(-50%) translateY(0); }
+            50% { opacity: 0.9; transform: translateX(-50%) translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <button id="start-btn">OCTIPUS</button>
+        <p style="margin-top: 20px; opacity: 0.5;">Physics & Ecology Enabled</p>
+    </div>
+
+    <button id="toggle-ui">Toggle Guides</button>
+
+    <div id="ui-container">
+        <div class="panel">
+            <h1>Octopus Intelligence</h1>
+            <p>Thought: <span id="current-thought">Initializing...</span></p>
+            <div id="status-display" class="status-badge">NEUTRAL</div>
+        </div>
+        
+        <div class="panel">
+            <h1>Ecosystem Data</h1>
+            <p>• <b>Dens:</b> Dark circles where AI hides</p>
+            <p>• <b>Physics:</b> Rocks sink and stack</p>
+            <p>• <b>Predation:</b> Chases small shrimp</p>
+            <p>• <b>Defense:</b> Ink & Camouflage active</p>
+        </div>
+    </div>
+
+    <div id="stats">
+        NEURAL MAPPING: ACTIVE<br>
+        SENSORY NODES: 256<br>
+        FPS: <span id="fps-val">60</span>
+    </div>
+
+    <div class="interaction-hint">Click & Drag Rocks | Double Click to Scare | Guides Toggle Top-Right</div>
+
+    <canvas id="simCanvas"></canvas>
+
+    <script>
+        // --- UTILS ---
+        class Vector {
+            constructor(x = 0, y = 0) { this.x = x; this.y = y; }
+            static dist(v1, v2) { return Math.sqrt((v1.x - v2.x)**2 + (v1.y - v2.y)**2); }
+        }
+
+        // --- AUDIO MANAGER ---
+        class SfxManager {
+            constructor() { this.ctx = null; }
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+            playBubble(freq = 400, volume = 0.1) {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.5, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+            playInk() {
+                if (!this.ctx) return;
+                const bufferSize = this.ctx.sampleRate * 0.5;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(400, this.ctx.currentTime);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+                noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                noise.start();
+            }
+            playThought() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600 + Math.random()*200, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.1);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.1);
+            }
+        }
+
+        const sfx = new SfxManager();
+
+        // --- SIMULATION ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const thoughtEl = document.getElementById('current-thought');
+        const statusEl = document.getElementById('status-display');
+        const fpsEl = document.getElementById('fps-val');
+
+        let width, height;
+        let mouse = { x: -1000, y: -1000, down: false, dragging: null };
+        let lastTime = 0;
+        let frameCount = 0;
+
+        const GRAVITY = 0.15;
+        const FRICTION = 0.98;
+        const WATER_RESISTANCE = 0.94;
+
+        // --- CLASSES ---
+
+        class Particle {
+            constructor(x, y, isStatic = false) {
+                this.pos = new Vector(x, y);
+                this.oldPos = new Vector(x, y);
+                this.isStatic = isStatic;
+                this.isGrabbed = false;
+            }
+            update() {
+                if (this.isStatic || this.isGrabbed) return;
+                let vx = (this.pos.x - this.oldPos.x) * FRICTION;
+                let vy = (this.pos.y - this.oldPos.y) * FRICTION;
+                this.oldPos.x = this.pos.x;
+                this.oldPos.y = this.pos.y;
+                this.pos.x += vx;
+                this.pos.y += vy + GRAVITY;
+                // Floor collision
+                if (this.pos.y > height - 40) this.pos.y = height - 40;
+            }
+        }
+
+        class Constraint {
+            constructor(p1, p2, distance) {
+                this.p1 = p1; this.p2 = p2; this.distance = distance;
+            }
+            resolve() {
+                let dx = this.p2.pos.x - this.p1.pos.x;
+                let dy = this.p2.pos.y - this.p1.pos.y;
+                let currentDist = Math.sqrt(dx * dx + dy * dy);
+                if (currentDist === 0) return;
+                let diff = (this.distance - currentDist) / currentDist;
+                let offsetX = dx * diff * 0.5;
+                let offsetY = dy * diff * 0.5;
+                if (!this.p1.isStatic && !this.p1.isGrabbed) { this.p1.pos.x -= offsetX; this.p1.pos.y -= offsetY; }
+                if (!this.p2.isStatic && !this.p2.isGrabbed) { this.p2.pos.x += offsetX; this.p2.pos.y += offsetY; }
+            }
+        }
+
+        class Rock {
+            constructor(x, y, r, color) {
+                this.pos = new Vector(x, y);
+                this.oldPos = new Vector(x, y);
+                this.r = r;
+                this.color = color;
+                this.isGrabbed = false;
+            }
+            update() {
+                if (this.isGrabbed) {
+                    this.pos.x = mouse.x;
+                    this.pos.y = mouse.y;
+                    this.oldPos.x = mouse.x;
+                    this.oldPos.y = mouse.y;
+                    return;
+                }
+                let vx = (this.pos.x - this.oldPos.x) * 0.95;
+                let vy = (this.pos.y - this.oldPos.y) * 0.95;
+                this.oldPos.x = this.pos.x;
+                this.oldPos.y = this.pos.y;
+                this.pos.x += vx;
+                this.pos.y += vy + GRAVITY * 2;
+
+                // Simple floor collision
+                if (this.pos.y > height - this.r - 20) {
+                    this.pos.y = height - this.r - 20;
+                    this.oldPos.y = this.pos.y + vy * 0.2; // dampen bounce
+                }
+                // Wall bounds
+                if (this.pos.x < this.r) this.pos.x = this.r;
+                if (this.pos.x > width - this.r) this.pos.x = width - this.r;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.pos.x, this.pos.y, this.r, 0, Math.PI * 2);
+                ctx.fill();
+                // Highlight
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        class Food {
+            constructor() {
+                this.pos = new Vector(Math.random() * width, Math.random() * (height - 100));
+                this.vel = new Vector((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
+                this.r = 6;
+                this.life = 1000;
+            }
+            update() {
+                this.pos.x += this.vel.x;
+                this.pos.y += this.vel.y;
+                this.vel.x += (Math.random() - 0.5) * 0.1;
+                this.vel.y += (Math.random() - 0.5) * 0.1;
+                this.vel.x *= 0.99; this.vel.y *= 0.99;
+                
+                if (this.pos.x < 0 || this.pos.x > width) this.vel.x *= -1;
+                if (this.pos.y < 0 || this.pos.y > height - 60) this.vel.y *= -1;
+                this.life--;
+            }
+            draw() {
+                ctx.fillStyle = '#ff9ff3';
+                ctx.beginPath();
+                ctx.arc(this.pos.x, this.pos.y, this.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Den {
+            constructor(x, y, r) {
+                this.pos = new Vector(x, y);
+                this.r = r;
+            }
+            draw() {
+                const grad = ctx.createRadialGradient(this.pos.x, this.pos.y, 0, this.pos.x, this.pos.y, this.r);
+                grad.addColorStop(0, '#000');
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(this.pos.x, this.pos.y, this.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Tentacle {
+            constructor(parent, length, segments, angle) {
+                this.parent = parent;
+                this.segments = segments;
+                this.particles = [];
+                this.constraints = [];
+                this.angle = angle;
+                const step = length / segments;
+                for (let i = 0; i < segments; i++) {
+                    const px = parent.pos.x + Math.cos(angle) * (i * step);
+                    const py = parent.pos.y + Math.sin(angle) * (i * step);
+                    this.particles.push(new Particle(px, py, i === 0));
+                    if (i > 0) this.constraints.push(new Constraint(this.particles[i-1], this.particles[i], step));
+                }
+            }
+            update() {
+                this.particles[0].pos.x = this.parent.pos.x;
+                this.particles[0].pos.y = this.parent.pos.y;
+                this.particles.forEach(p => p.update());
+                for (let i = 0; i < 6; i++) this.constraints.forEach(c => c.resolve());
+
+                if (!this.parent.isGrabbed && !this.particles.some(p => p.isGrabbed)) {
+                    const tip = this.particles[this.particles.length-1];
+                    const time = Date.now() * 0.0015;
+                    let targetX, targetY;
+                    
+                    const dToMouse = Vector.dist(this.parent.pos, mouse);
+                    const targetFood = foods[0];
+
+                    if (this.parent.isHunting && targetFood) {
+                        targetX = targetFood.pos.x;
+                        targetY = targetFood.pos.y;
+                    } else if (dToMouse < 250 && Math.random() < 0.03) {
+                        targetX = mouse.x;
+                        targetY = mouse.y;
+                    } else {
+                        const sway = Math.sin(time + this.angle) * 30;
+                        targetX = this.parent.pos.x + Math.cos(this.angle + Math.sin(time)*0.3) * (140 + sway);
+                        targetY = this.parent.pos.y + Math.sin(this.angle + Math.sin(time)*0.3) * (140 + sway);
+                    }
+                    tip.pos.x += (targetX - tip.pos.x) * 0.05;
+                    tip.pos.y += (targetY - tip.pos.y) * 0.05;
+                }
+            }
+            draw(color) {
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < this.particles.length - 1; i++) {
+                    const p1 = this.particles[i];
+                    const p2 = this.particles[i+1];
+                    ctx.lineWidth = Math.max(2, 18 * (1 - i / this.segments));
+                    ctx.moveTo(p1.pos.x, p1.pos.y);
+                    ctx.lineTo(p2.pos.x, p2.pos.y);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        class Octopus {
+            constructor(x, y) {
+                this.pos = new Vector(x, y);
+                this.oldPos = new Vector(x, y);
+                this.baseColor = '#ff6b6b';
+                this.currentColor = this.baseColor;
+                this.tentacles = [];
+                this.isGrabbed = false;
+                this.isScared = false;
+                this.isHunting = false;
+                this.scaredTimer = 0;
+                this.isCamo = false;
+                for (let i = 0; i < 8; i++) {
+                    this.tentacles.push(new Tentacle(this, 170, 14, (i / 8) * Math.PI * 2));
+                }
+            }
+            update() {
+                if (this.isGrabbed) {
+                    this.pos.x = mouse.x;
+                    this.pos.y = mouse.y;
+                } else {
+                    let vx = (this.pos.x - this.oldPos.x) * WATER_RESISTANCE;
+                    let vy = (this.pos.y - this.oldPos.y) * WATER_RESISTANCE;
+                    this.oldPos.x = this.pos.x;
+                    this.oldPos.y = this.pos.y;
+                    
+                    if (this.isScared) {
+                        this.pos.y -= 1.5;
+                        this.pos.x += Math.sin(Date.now()*0.01)*3;
+                    } else if (this.isHunting && foods.length > 0) {
+                        const food = foods[0];
+                        this.pos.x += (food.pos.x - this.pos.x) * 0.02;
+                        this.pos.y += (food.pos.y - this.pos.y) * 0.02;
+                        if (Vector.dist(this.pos, food.pos) < 50) {
+                            foods.splice(0,1);
+                            this.isHunting = false;
+                            this.updateThought("Delicious shrimp. Back to rest.");
+                            sfx.playBubble(900, 0.15);
+                        }
+                    } else {
+                        this.pos.x += vx;
+                        this.pos.y += vy + 0.05;
+                        // Seek Den if not doing anything
+                        const closestDen = dens[0];
+                        const target = Vector.dist(this.pos, mouse) < 350 ? mouse : closestDen.pos;
+                        this.pos.x += (target.x - this.pos.x) * 0.004;
+                        this.pos.y += (target.y - this.pos.y) * 0.004;
+                    }
+                }
+                this.checkInteractions();
+                this.tentacles.forEach(t => t.update());
+            }
+            updateThought(txt) {
+                if (thoughtEl.innerText !== txt) {
+                    thoughtEl.innerText = txt;
+                    sfx.playThought();
+                }
+            }
+            checkInteractions() {
+                // Camouflage
+                let touchingRock = rocks.find(r => Vector.dist(this.pos, r.pos) < r.r + 50);
+                if (touchingRock && !this.isCamo && !this.isScared) {
+                    this.isCamo = true;
+                    this.currentColor = touchingRock.color;
+                    statusEl.innerText = 'CAMOUFLAGED';
+                    statusEl.classList.add('status-camo');
+                    this.updateThought("Texture matching rock surface...");
+                } else if (!touchingRock && this.isCamo) {
+                    this.isCamo = false;
+                    this.currentColor = this.baseColor;
+                    statusEl.innerText = 'NEUTRAL';
+                    statusEl.classList.remove('status-camo');
+                }
+
+                // Hunting trigger
+                if (foods.length > 0 && !this.isHunting && !this.isScared && Math.random() < 0.005) {
+                    this.isHunting = true;
+                    this.updateThought("Target acquired. Commencing hunt.");
+                    statusEl.innerText = 'HUNTING';
+                    statusEl.classList.add('status-hunting');
+                }
+
+                // Scared behavior timer
+                if (this.isScared) {
+                    this.scaredTimer--;
+                    if (this.scaredTimer <= 0) {
+                        this.isScared = false;
+                        this.currentColor = this.baseColor;
+                        statusEl.innerText = 'NEUTRAL';
+                        statusEl.classList.remove('status-scared');
+                    }
+                }
+            }
+            ink() {
+                if (this.isScared) return;
+                this.isScared = true;
+                this.scaredTimer = 200;
+                this.isHunting = false;
+                this.currentColor = '#222';
+                statusEl.innerText = 'EVADING';
+                statusEl.classList.add('status-scared');
+                statusEl.classList.remove('status-hunting');
+                this.updateThought("Visual obstruction deployed!");
+                createInk(this.pos.x, this.pos.y);
+                sfx.playInk();
+            }
+            draw() {
+                this.tentacles.forEach(t => t.draw(this.currentColor));
+                ctx.save();
+                ctx.translate(this.pos.x, this.pos.y);
+                ctx.fillStyle = this.currentColor;
+                ctx.beginPath();
+                ctx.ellipse(0, -5, 34, 42, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Eyes
+                const eyeAngle = Math.atan2(mouse.y - this.pos.y, mouse.x - this.pos.x);
+                const eyeDist = 4;
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(-14, 12, 8, 0, Math.PI * 2);
+                ctx.arc(14, 12, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'black';
+                ctx.fillRect(-18 + Math.cos(eyeAngle)*eyeDist, 11 + Math.sin(eyeAngle)*eyeDist, 8, 2);
+                ctx.fillRect(10 + Math.cos(eyeAngle)*eyeDist, 11 + Math.sin(eyeAngle)*eyeDist, 8, 2);
+                ctx.restore();
+            }
+        }
+
+        let octopus;
+        let rocks = [];
+        let foods = [];
+        let dens = [];
+        let inkClouds = [];
+        let simulationStarted = false;
+
+        function createInk(x, y) {
+            for(let i=0; i<30; i++) {
+                inkClouds.push({
+                    x, y,
+                    vx: (Math.random()-0.5)*15, vy: (Math.random()-0.5)*15,
+                    r: 20 + Math.random()*30, life: 1.0, color: '#000'
+                });
+            }
+        }
+
+        function init() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            octopus = new Octopus(width / 2, height / 2);
+            
+            dens.push(new Den(100, height - 100, 80));
+            dens.push(new Den(width - 100, height - 100, 80));
+
+            const rockColors = ['#4a5568', '#2d3748', '#1a202c', '#718096'];
+            for(let i=0; i<6; i++) {
+                rocks.push(new Rock(Math.random()*width, Math.random()*(height-200), 25 + Math.random()*30, rockColors[i%rockColors.length]));
+            }
+        }
+
+        function loop(timestamp) {
+            if (!simulationStarted) return;
+            if (timestamp - lastTime > 1000) {
+                fpsEl.innerText = frameCount; frameCount = 0; lastTime = timestamp;
+                // Chance to spawn food
+                if (foods.length < 3 && Math.random() < 0.3) foods.push(new Food());
+            }
+            frameCount++;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Background elements
+            dens.forEach(d => d.draw());
+
+            // Process Ink
+            ctx.save();
+            for(let i=inkClouds.length-1; i>=0; i--) {
+                const c = inkClouds[i];
+                c.x += c.vx; c.y += c.vy; c.vx *= 0.94; c.vy *= 0.94;
+                c.life -= 0.008; c.r += 0.2;
+                ctx.globalAlpha = c.life; ctx.fillStyle = c.color;
+                ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI*2); ctx.fill();
+                if(c.life <= 0) inkClouds.splice(i, 1);
+            }
+            ctx.restore();
+
+            // Process Rocks
+            rocks.forEach(r => { r.update(); r.draw(); });
+
+            // Process Food
+            for(let i=foods.length-1; i>=0; i--) {
+                foods[i].update(); foods[i].draw();
+                if (foods[i].life <= 0) foods.splice(i,1);
+            }
+
+            octopus.update();
+            octopus.draw();
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- EVENTS ---
+        const startBtn = document.getElementById('start-btn');
+        const uiContainer = document.getElementById('ui-container');
+        const toggleBtn = document.getElementById('toggle-ui');
+
+        startBtn.addEventListener('click', () => {
+            sfx.init();
+            simulationStarted = true;
+            document.getElementById('overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('overlay').style.display = 'none';
+                uiContainer.style.opacity = '1';
+                toggleBtn.style.display = 'block';
+                document.getElementById('stats').style.opacity = '0.6';
+                document.querySelector('.interaction-hint').style.opacity = '0.8';
+            }, 500);
+            octopus.updateThought("Awake and aware.");
+            requestAnimationFrame(loop);
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            uiContainer.classList.toggle('hidden');
+        });
+
+        function handleStart(e) {
+            const pos = e.touches ? e.touches[0] : e;
+            mouse.x = pos.clientX; mouse.y = pos.clientY; mouse.down = true;
+
+            // Check Rock Interaction
+            let hitRock = rocks.find(r => Vector.dist(mouse, r.pos) < r.r + 10);
+            if (hitRock) {
+                mouse.dragging = hitRock;
+                hitRock.isGrabbed = true;
+                return;
+            }
+
+            // Check Octopus Head
+            if (Vector.dist(mouse, octopus.pos) < 60) {
+                mouse.dragging = octopus;
+                octopus.isGrabbed = true;
+                sfx.playBubble(600, 0.1);
+                return;
+            }
+        }
+
+        function handleMove(e) {
+            const pos = e.touches ? e.touches[0] : e;
+            mouse.x = pos.clientX; mouse.y = pos.clientY;
+        }
+
+        function handleEnd() {
+            if (mouse.dragging) {
+                if (mouse.dragging.isGrabbed !== undefined) mouse.dragging.isGrabbed = false;
+            }
+            mouse.down = false; mouse.dragging = null;
+        }
+
+        window.addEventListener('mousedown', handleStart);
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleEnd);
+        window.addEventListener('touchstart', handleStart, { passive: false });
+        window.addEventListener('touchmove', handleMove, { passive: false });
+        window.addEventListener('touchend', handleEnd);
+        
+        window.addEventListener('dblclick', (e) => {
+            if (Vector.dist({x: e.clientX, y: e.clientY}, octopus.pos) < 120) {
+                octopus.ink();
+            }
+        });
+
+        window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+
+        init();
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
